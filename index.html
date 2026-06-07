@@ -1,0 +1,986 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YouTube 벤치마킹 발굴</title>
+  <style>
+    :root {
+      --bg: #f5f6f4;
+      --panel: #ffffff;
+      --line: #d9ddd7;
+      --text: #171a16;
+      --muted: #646b61;
+      --accent: #0f766e;
+      --accent2: #b45309;
+      --bad: #b42318;
+      --shadow: 0 14px 34px rgba(28, 35, 26, .08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    header {
+      padding: 22px 24px 14px;
+      border-bottom: 1px solid var(--line);
+      background: #fbfcfa;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: 24px;
+      letter-spacing: 0;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: minmax(190px, 1.1fr) minmax(260px, 2fr) 95px 95px 110px 120px 130px 90px;
+      gap: 10px;
+      align-items: end;
+    }
+
+    label {
+      display: grid;
+      gap: 5px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    input, select, textarea, button {
+      font: inherit;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      background: white;
+      color: var(--text);
+      padding: 10px 11px;
+      outline: none;
+    }
+
+    textarea {
+      min-height: 42px;
+      resize: vertical;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, .12);
+    }
+
+    button {
+      min-height: 42px;
+      padding: 0 14px;
+      background: var(--accent);
+      color: white;
+      font-weight: 800;
+      cursor: pointer;
+      border-color: var(--accent);
+    }
+
+    button.secondary {
+      background: white;
+      color: var(--text);
+      border-color: var(--line);
+    }
+
+    button:disabled {
+      opacity: .55;
+      cursor: wait;
+    }
+
+    main {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 18px 24px 36px;
+    }
+
+    .quick {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 0 0 16px;
+    }
+
+    .quick button {
+      min-height: 34px;
+      padding: 0 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .keyword-box {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 16px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .keyword-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .chip {
+      border: 1px solid #cfd6d1;
+      background: #f7faf8;
+      color: #2f3a34;
+      border-radius: 999px;
+      padding: 6px 9px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: #e0f2f1;
+      border-color: #7bc7c0;
+      color: #0b5f59;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(140px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat b {
+      display: block;
+      font-size: 24px;
+      margin-bottom: 2px;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .status {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .filter-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(160px, 1fr));
+      gap: 10px;
+      margin: 0 0 16px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .reason-box {
+      display: none;
+      margin: 0 0 16px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .reason-box.show {
+      display: block;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 12px;
+    }
+
+    .card {
+      display: grid;
+      grid-template-columns: 152px 1fr;
+      gap: 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      min-height: 130px;
+    }
+
+    .thumb {
+      width: 152px;
+      height: 100%;
+      min-height: 130px;
+      object-fit: cover;
+      background: #e7e9e5;
+    }
+
+    .body {
+      padding: 11px 12px 11px 0;
+      display: grid;
+      align-content: start;
+      gap: 7px;
+    }
+
+    .title {
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 800;
+      line-height: 1.34;
+      font-size: 14px;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .badge {
+      border: 1px solid #cfd6d1;
+      color: #2f3a34;
+      border-radius: 999px;
+      padding: 3px 7px;
+      font-size: 11px;
+      font-weight: 800;
+      background: #f7faf8;
+    }
+
+    .score {
+      color: white;
+      background: var(--accent2);
+      border-color: var(--accent2);
+    }
+
+    details {
+      margin-top: 22px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 800;
+    }
+
+    .export-panel {
+      display: none;
+      margin: 14px 0 18px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .export-panel.show {
+      display: grid;
+      gap: 10px;
+    }
+
+    .export-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .export-panel textarea {
+      min-height: 180px;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      white-space: pre;
+    }
+
+    .save-path {
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 800;
+      word-break: break-all;
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin-top: 12px;
+      font-size: 13px;
+    }
+
+    th, td {
+      border-top: 1px solid var(--line);
+      padding: 8px 7px;
+      vertical-align: top;
+      text-align: left;
+    }
+
+    .empty {
+      background: white;
+      border: 1px dashed #b9c0b7;
+      border-radius: 8px;
+      padding: 28px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (max-width: 980px) {
+      header { position: static; }
+      .controls { grid-template-columns: 1fr 1fr; }
+      .filter-row { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 560px) {
+      main, header { padding-left: 14px; padding-right: 14px; }
+      .controls, .stats, .grid { grid-template-columns: 1fr; }
+      .card { grid-template-columns: 1fr; }
+      .thumb { width: 100%; height: auto; min-height: 0; aspect-ratio: 16 / 9; }
+      .body { padding: 0 12px 12px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>YouTube 벤치마킹 발굴</h1>
+    <div class="controls">
+      <label>API 키
+        <input id="apiKey" type="password" autocomplete="off" placeholder="YouTube Data API key">
+      </label>
+      <label>검색어
+        <textarea id="queries">bingx referral, okx tutorial, crypto futures trading, crypto exchange bonus</textarea>
+      </label>
+      <label>국가
+        <select id="region">
+          <option value="US">미국</option>
+          <option value="KR">한국</option>
+          <option value="VN">베트남</option>
+        </select>
+      </label>
+      <label>언어
+        <select id="language">
+          <option value="en">영어</option>
+          <option value="ko">한국어</option>
+          <option value="vi">베트남어</option>
+        </select>
+      </label>
+      <label>기간
+        <select id="period">
+          <option value="365">1년</option>
+          <option value="180">6개월</option>
+          <option value="90">3개월</option>
+          <option value="30">1개월</option>
+          <option value="0">전체</option>
+        </select>
+      </label>
+      <label>구독자 제한
+        <input id="maxSubs" type="number" min="1000" step="10000" value="500000">
+      </label>
+      <label>제외 국가
+        <input id="blockCountries" value="IN,PK,ID,BD,LK,NP">
+      </label>
+      <button id="runBtn">찾기</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="quick">
+      <button class="secondary" data-preset="bingx referral, okx referral, crypto exchange signup bonus, crypto futures trading">해외 거래소</button>
+      <button class="secondary" data-preset="빙엑스 수수료, OKX 가입, 코인 선물 하는법, 비트코인 선물 거래">한국어 검색</button>
+      <button class="secondary" data-preset="crypto leverage trading, bitcoin futures tutorial, bybit alternative, best crypto exchange">영어 롱폼</button>
+      <button class="secondary" data-preset="make money crypto, crypto bonus, crypto trading app, futures trading strategy">숏폼 아이디어</button>
+    </div>
+
+    <section class="keyword-box">
+      <div class="keyword-head">
+        <span>추천 검색어</span>
+        <button class="secondary" id="keywordBtn">검색어 자동 생성</button>
+      </div>
+      <div class="chips" id="keywordChips"></div>
+    </section>
+
+    <section class="filter-row">
+      <label>숏폼 최소 조회수
+        <input id="shortMinViews" type="number" min="0" step="10000" value="100000">
+      </label>
+      <label>롱폼 최소 조회수
+        <input id="longMinViews" type="number" min="0" step="10000" value="50000">
+      </label>
+      <label>필터 빠르게 조절
+        <select id="filterPreset">
+          <option value="strict">현재 기준</option>
+          <option value="balanced">조금 넓게</option>
+          <option value="loose">많이 넓게</option>
+        </select>
+      </label>
+    </section>
+
+    <section class="stats">
+      <div class="stat"><b id="acceptedCount">0</b><span>후보</span></div>
+      <div class="stat"><b id="rejectedCount">0</b><span>제외</span></div>
+      <div class="stat"><b id="topScore">0</b><span>최고 점수</span></div>
+      <div class="stat"><b id="avgRatio">0</b><span>평균 조회/구독</span></div>
+    </section>
+
+    <div class="toolbar">
+      <div class="status" id="status">API 키를 넣고 찾기를 누르세요.</div>
+      <button class="secondary" id="csvBtn" disabled>CSV 저장</button>
+    </div>
+
+    <section class="reason-box" id="reasonBox"></section>
+
+    <section id="results" class="grid">
+      <div class="empty">결과가 여기에 표시됩니다.</div>
+    </section>
+
+    <section class="export-panel" id="exportPanel">
+      <div class="export-head">
+        <span>CSV 내용</span>
+        <button class="secondary" id="selectCsvBtn">전체 선택</button>
+      </div>
+      <div class="save-path" id="savePath"></div>
+      <textarea id="csvText" readonly></textarea>
+    </section>
+
+    <details>
+      <summary>제외된 영상 보기</summary>
+      <table>
+        <thead><tr><th>제목</th><th>채널</th><th>이유</th></tr></thead>
+        <tbody id="rejectedRows"></tbody>
+      </table>
+    </details>
+  </main>
+
+  <script>
+    const blockPatterns = [
+      /\bindia\b/i, /\bindian\b/i, /\bhindi\b/i, /\burdu\b/i,
+      /\bpakistan\b/i, /\bpakistani\b/i, /\bdesi\b/i, /\blakh\b/i,
+      /\bcrore\b/i, /\brupee\b/i, /\brs\.?\b/i, /हिंदी/i, /भारत/i, /پاکستان/i,
+      /\bindonesia\b/i, /\bindonesian\b/i, /\bbahasa\b/i, /\bbelajar\b/i,
+      /\bpemula\b/i, /\bdari nol\b/i, /\bmenit\b/i, /\blangsung\b/i
+    ];
+
+    const state = { accepted: [], rejected: [] };
+    const el = id => document.getElementById(id);
+    const fmt = n => Number(n || 0).toLocaleString("ko-KR");
+    const keywordPool = {
+      en: [
+        "bingx referral", "bingx signup bonus", "bingx futures tutorial", "bingx copy trading",
+        "okx referral", "okx signup bonus", "okx futures tutorial", "okx trading bot",
+        "crypto exchange bonus", "best crypto exchange", "crypto futures trading", "bitcoin futures tutorial",
+        "crypto leverage trading", "how to long short bitcoin", "crypto trading for beginners",
+        "make money crypto app", "crypto deposit bonus", "no kyc crypto exchange",
+      "bybit alternative", "binance alternative", "trading fee discount crypto", "crypto copy trading tutorial"
+      ],
+      ko: [
+        "빙엑스 가입", "빙엑스 수수료", "빙엑스 선물거래", "빙엑스 카피트레이딩",
+        "OKX 가입", "OKX 수수료", "OKX 선물거래", "OKX 거래봇",
+        "코인 선물 하는법", "비트코인 선물 거래", "코인 거래소 추천", "해외 코인 거래소",
+        "코인 레버리지 하는법", "코인 롱 숏 하는법", "코인 초보 강의", "거래소 수수료 할인",
+        "코인 가입 보너스", "바이낸스 대체 거래소", "바이비트 대체 거래소"
+      ],
+      vi: [
+        "dang ky bingx", "ma gioi thieu bingx", "huong dan bingx", "bingx futures",
+        "dang ky okx", "ma gioi thieu okx", "huong dan okx", "okx futures",
+        "san crypto uy tin", "giao dich futures crypto", "huong dan long short bitcoin",
+        "crypto cho nguoi moi", "bonus san crypto", "phi giao dich crypto", "copy trading crypto"
+      ]
+    };
+
+    document.querySelectorAll("[data-preset]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        el("queries").value = btn.dataset.preset;
+        generateKeywordsFromInput();
+      });
+    });
+
+    el("runBtn").addEventListener("click", run);
+    el("csvBtn").addEventListener("click", downloadCsv);
+    el("filterPreset").addEventListener("change", applyFilterPreset);
+    el("selectCsvBtn").addEventListener("click", () => {
+      el("csvText").focus();
+      el("csvText").select();
+      setStatus("CSV 내용을 선택했습니다. Ctrl+C로 복사할 수 있습니다.");
+    });
+    el("keywordBtn").addEventListener("click", generateKeywordsFromInput);
+    el("language").addEventListener("change", generateKeywordsFromInput);
+    el("queries").addEventListener("input", () => {
+      window.clearTimeout(window.keywordTimer);
+      window.keywordTimer = window.setTimeout(generateKeywordsFromInput, 250);
+    });
+    generateKeywordsFromInput();
+
+    async function yt(path, params) {
+      const url = new URL("https://www.googleapis.com/youtube/v3/" + path);
+      Object.entries(params).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== "") url.searchParams.set(key, value);
+      });
+      const res = await fetch(url);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || "YouTube 요청 실패");
+      return data;
+    }
+
+    async function run() {
+      const key = el("apiKey").value.trim();
+      const rawQueries = el("queries").value.split(",").map(v => v.trim()).filter(Boolean);
+      const region = el("region").value;
+      const language = el("language").value;
+      const periodDays = Number(el("period").value);
+      const maxSubs = Number(el("maxSubs").value || 500000);
+      const shortMinViews = Number(el("shortMinViews").value || 100000);
+      const longMinViews = Number(el("longMinViews").value || 50000);
+      const blockedCountrySet = new Set(el("blockCountries").value.split(",").map(v => v.trim().toUpperCase()).filter(Boolean));
+      if (!key) return setStatus("API 키가 필요합니다.", true);
+      if (!rawQueries.length) return setStatus("검색어를 입력하세요.", true);
+      const queries = expandSearchQueries(rawQueries, language);
+
+      state.accepted = [];
+      state.rejected = [];
+      el("exportPanel").classList.remove("show");
+      el("csvText").value = "";
+      el("savePath").textContent = "";
+      render();
+      el("runBtn").disabled = true;
+      el("csvBtn").disabled = true;
+      setStatus("검색 중...");
+
+      try {
+        const ids = [];
+        for (const q of queries) {
+          setStatus(`검색 중: ${q}`);
+          const search = await yt("search", {
+            key,
+            part: "snippet",
+            type: "video",
+            q: `${q} -india -hindi -urdu -pakistan`,
+            regionCode: region,
+            relevanceLanguage: language,
+            order: "viewCount",
+            maxResults: 50,
+            safeSearch: "none"
+          });
+          search.items.forEach(item => ids.push(item.id.videoId));
+        }
+
+        const uniqueIds = [...new Set(ids)];
+        if (!uniqueIds.length) {
+          setStatus("검색 결과가 없습니다.");
+          render();
+          return;
+        }
+
+        setStatus("조회수와 채널 정보를 확인 중...");
+        const videoItems = [];
+        for (const batch of chunk(uniqueIds, 50)) {
+          const videos = await yt("videos", {
+            key,
+            part: "snippet,statistics,contentDetails",
+            id: batch.join(",")
+          });
+          videoItems.push(...videos.items);
+        }
+
+        const channelIds = [...new Set(videoItems.map(v => v.snippet.channelId))];
+        const channelItems = [];
+        for (const batch of chunk(channelIds, 50)) {
+          const channels = await yt("channels", {
+            key,
+            part: "snippet,statistics",
+            id: batch.join(",")
+          });
+          channelItems.push(...channels.items);
+        }
+        const channelMap = Object.fromEntries(channelItems.map(c => [c.id, c]));
+
+        const rows = videoItems.map(v => normalize(v, channelMap[v.snippet.channelId]));
+        rows.forEach(row => {
+          const reasons = rejectReasons(row, blockedCountrySet);
+          if (periodDays && row.ageDays > periodDays) reasons.push(`기간 ${periodDays}일 초과`);
+          if (row.type === "숏폼" && row.views < shortMinViews) reasons.push(`숏폼 조회수 ${fmt(shortMinViews)}회 미만`);
+          if (row.type === "롱폼" && row.views < longMinViews) reasons.push(`롱폼 조회수 ${fmt(longMinViews)}회 미만`);
+          if (row.subscribers > maxSubs) reasons.push(`구독자 ${fmt(maxSubs)}명 초과`);
+          row.rejectReasons = reasons.join(", ");
+          if (reasons.length) state.rejected.push(row);
+          else state.accepted.push(row);
+        });
+
+        state.accepted.sort((a, b) => b.score - a.score);
+        state.rejected.sort((a, b) => b.score - a.score);
+        setStatus(`완료: 후보 ${state.accepted.length}개 · 검색어 ${queries.length}개 · 수집 ${rows.length}개`);
+        el("csvBtn").disabled = state.accepted.length === 0;
+        render();
+      } catch (err) {
+        setStatus(err.message, true);
+      } finally {
+        el("runBtn").disabled = false;
+      }
+    }
+
+    function applyFilterPreset() {
+      const value = el("filterPreset").value;
+      if (value === "strict") {
+        el("shortMinViews").value = 100000;
+        el("longMinViews").value = 50000;
+        el("maxSubs").value = 500000;
+      } else if (value === "balanced") {
+        el("shortMinViews").value = 50000;
+        el("longMinViews").value = 20000;
+        el("maxSubs").value = 800000;
+      } else {
+        el("shortMinViews").value = 20000;
+        el("longMinViews").value = 10000;
+        el("maxSubs").value = 1000000;
+      }
+    }
+
+    function normalize(video, channel) {
+      const s = video.snippet || {};
+      const st = video.statistics || {};
+      const cd = video.contentDetails || {};
+      const cs = channel?.statistics || {};
+      const ch = channel?.snippet || {};
+      const views = Number(st.viewCount || 0);
+      const subscribers = Number(cs.subscriberCount || 0);
+      const published = new Date(s.publishedAt);
+      const ageDays = Math.max(1, Math.floor((Date.now() - published.getTime()) / 86400000));
+      const durationSeconds = parseDuration(cd.duration || "");
+      const type = isShortForm(s.title || "", durationSeconds) ? "숏폼" : "롱폼";
+      const ratio = views / Math.max(1, subscribers);
+      const velocity = views / ageDays;
+      const engagement = (Number(st.likeCount || 0) * 2 + Number(st.commentCount || 0) * 4) / Math.max(1, views);
+      const score = Math.round((ratio * 55 + Math.log10(velocity + 1) * 25 + engagement * 100 + 20 / Math.sqrt(ageDays)) * 10) / 10;
+      return {
+        id: video.id,
+        url: `https://www.youtube.com/watch?v=${video.id}`,
+        title: s.title || "",
+        channelTitle: s.channelTitle || "",
+        channelUrl: `https://www.youtube.com/channel/${s.channelId}`,
+        channelCountry: ch.country || "",
+        description: s.description || "",
+        published: (s.publishedAt || "").slice(0, 10),
+        thumbnail: s.thumbnails?.medium?.url || s.thumbnails?.default?.url || "",
+        views,
+        subscribers,
+        durationSeconds,
+        durationLabel: formatDuration(durationSeconds),
+        type,
+        likes: Number(st.likeCount || 0),
+        comments: Number(st.commentCount || 0),
+        ageDays,
+        ratio,
+        score
+      };
+    }
+
+    function generateKeywords() {
+      const language = el("language").value;
+      const base = keywordPool[language] || keywordPool.en;
+      const current = new Set(el("queries").value.split(",").map(v => v.trim().toLowerCase()).filter(Boolean));
+      const scored = base.map(keyword => ({
+        keyword,
+        active: current.has(keyword.toLowerCase())
+      }));
+      el("keywordChips").innerHTML = scored.map(item => `
+        <button class="chip ${item.active ? "active" : ""}" data-keyword="${escapeAttr(item.keyword)}">${escapeHtml(item.keyword)}</button>
+      `).join("");
+      document.querySelectorAll("[data-keyword]").forEach(chip => {
+        chip.addEventListener("click", () => toggleKeyword(chip.dataset.keyword));
+      });
+    }
+
+    function generateKeywordsFromInput() {
+      const language = el("language").value;
+      const typed = el("queries").value
+        .split(",")
+        .map(v => v.trim())
+        .filter(Boolean);
+      const seeds = typed.length ? typed : ["bingx", "okx", "bitcoin"];
+      const generated = [];
+      seeds.slice(0, 5).forEach(seed => {
+        makeRelatedKeywords(compactSeed(seed), language).forEach(keyword => generated.push(keyword));
+      });
+      const pool = [...new Set([...generated, ...(keywordPool[language] || keywordPool.en)])].slice(0, 34);
+      renderKeywordChips(pool);
+    }
+
+    function expandSearchQueries(rawQueries, language) {
+      const cleaned = rawQueries.map(q => q.replace(/\s+/g, " ").trim()).filter(Boolean);
+      if (cleaned.length > 1) return cleaned.slice(0, 8);
+      const seed = compactSeed(cleaned[0]);
+      const related = makeRelatedKeywords(seed, language)
+        .filter(q => q.split(" ").length <= 5)
+        .slice(0, 6);
+      return [...new Set([cleaned[0], ...related])].slice(0, 7);
+    }
+
+    function chunk(items, size) {
+      const batches = [];
+      for (let i = 0; i < items.length; i += size) batches.push(items.slice(i, i + size));
+      return batches;
+    }
+
+    function renderKeywordChips(pool) {
+      const current = new Set(el("queries").value.split(",").map(v => v.trim().toLowerCase()).filter(Boolean));
+      el("keywordChips").innerHTML = pool.map(keyword => `
+        <button class="chip ${current.has(keyword.toLowerCase()) ? "active" : ""}" data-keyword="${escapeAttr(keyword)}">${escapeHtml(keyword)}</button>
+      `).join("");
+      document.querySelectorAll("[data-keyword]").forEach(chip => {
+        chip.addEventListener("click", () => toggleKeyword(chip.dataset.keyword));
+      });
+    }
+
+    function makeRelatedKeywords(seed, language) {
+      const clean = seed.replace(/\s+/g, " ").trim();
+      const lower = clean.toLowerCase();
+      const brand = lower.includes("bingx") ? "bingx" : lower.includes("okx") ? "okx" : clean;
+      if (language === "ko") {
+        return [
+          `${clean} 하는법`, `${clean} 선물거래`, `${clean} 초보`, `${clean} 수수료`,
+          `${clean} 가입`, `${clean} 보너스`, `${clean} 롱 숏`, `${clean} 레버리지`,
+          `${brand} 거래소 추천`, `${brand} 카피트레이딩`
+        ];
+      }
+      if (language === "vi") {
+        return [
+          `${clean} la gi`, `huong dan ${clean}`, `${clean} futures`, `${clean} cho nguoi moi`,
+          `${clean} long short`, `${clean} bonus`, `${clean} phi giao dich`, `${clean} leverage`,
+          `cach giao dich ${clean}`, `san crypto ${clean}`
+        ];
+      }
+      return [
+        `${clean} tutorial`, `${clean} futures trading`, `${clean} for beginners`, `${clean} leverage trading`,
+        `${clean} long short`, `${clean} trading strategy`, `${clean} signup bonus`, `${clean} fee discount`,
+        `${clean} copy trading`, `${clean} exchange tutorial`, `how to trade ${clean}`, `make money with ${clean}`
+      ];
+    }
+
+    function compactSeed(seed) {
+      const filler = [
+        "tutorial", "futures trading", "for beginners", "beginner", "beginners",
+        "leverage trading", "long short", "trading strategy", "signup bonus",
+        "fee discount", "copy trading", "exchange tutorial", "how to trade",
+        "make money with", "referral", "bonus", "trading", "strategy",
+        "하는법", "선물거래", "초보", "수수료", "가입", "보너스", "롱 숏",
+        "레버리지", "거래소 추천", "카피트레이딩",
+        "la gi", "huong dan", "cho nguoi moi", "phi giao dich", "cach giao dich"
+      ];
+      let clean = seed.toLowerCase().replace(/\s+/g, " ").trim();
+      filler.forEach(word => {
+        clean = clean.replaceAll(word, " ");
+      });
+      clean = clean.replace(/\s+/g, " ").trim();
+      if (!clean) clean = seed.toLowerCase().replace(/\s+/g, " ").trim();
+      return clean.split(" ").slice(0, 3).join(" ");
+    }
+
+    function toggleKeyword(keyword) {
+      const values = el("queries").value.split(",").map(v => v.trim()).filter(Boolean);
+      const lower = keyword.toLowerCase();
+      const exists = values.some(v => v.toLowerCase() === lower);
+      const next = exists ? values.filter(v => v.toLowerCase() !== lower) : values.concat(keyword);
+      el("queries").value = next.join(", ");
+      generateKeywordsFromInput();
+    }
+
+    function rejectReasons(row, blockedCountrySet) {
+      const reasons = [];
+      if (blockedCountrySet.has(String(row.channelCountry).toUpperCase())) reasons.push(`제외 국가 ${row.channelCountry}`);
+      const text = `${row.title} ${row.channelTitle} ${row.description}`;
+      blockPatterns.forEach(pattern => { if (pattern.test(text)) reasons.push("인도/파키스탄 신호"); });
+      return [...new Set(reasons)];
+    }
+
+    function render() {
+      el("acceptedCount").textContent = fmt(state.accepted.length);
+      el("rejectedCount").textContent = fmt(state.rejected.length);
+      el("topScore").textContent = state.accepted[0]?.score || 0;
+      const avg = state.accepted.length
+        ? state.accepted.reduce((sum, row) => sum + row.ratio, 0) / state.accepted.length
+        : 0;
+      el("avgRatio").textContent = avg.toFixed(1);
+
+      el("results").innerHTML = state.accepted.length ? state.accepted.map(card).join("") : '<div class="empty">결과가 여기에 표시됩니다.</div>';
+      renderRejectSummary();
+      el("rejectedRows").innerHTML = state.rejected.slice(0, 80).map(row => `
+        <tr>
+          <td><a href="${escapeAttr(row.url)}" target="_blank">${escapeHtml(row.title)}</a></td>
+          <td>${escapeHtml(row.channelTitle)}</td>
+          <td>${escapeHtml(row.rejectReasons)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderRejectSummary() {
+      const box = el("reasonBox");
+      if (!state.rejected.length) {
+        box.classList.remove("show");
+        box.innerHTML = "";
+        return;
+      }
+      const counts = {};
+      state.rejected.forEach(row => {
+        String(row.rejectReasons || "").split(",").map(v => v.trim()).filter(Boolean).forEach(reason => {
+          counts[reason] = (counts[reason] || 0) + 1;
+        });
+      });
+      const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 6);
+      box.classList.add("show");
+      box.innerHTML = `<b>많이 제외된 이유</b><br>${top.map(([reason, count]) => `${escapeHtml(reason)}: ${count}개`).join(" · ")}`;
+    }
+
+    function card(row) {
+      return `
+        <article class="card">
+          <img class="thumb" src="${escapeAttr(row.thumbnail)}" alt="">
+          <div class="body">
+            <a class="title" href="${escapeAttr(row.url)}" target="_blank">${escapeHtml(row.title)}</a>
+            <div class="meta">${escapeHtml(row.channelTitle)} · ${row.published} · ${escapeHtml(row.channelCountry || "-")}</div>
+            <div class="badges">
+              <span class="badge score">점수 ${row.score}</span>
+              <span class="badge">${row.type}</span>
+              <span class="badge">${row.durationLabel}</span>
+              <span class="badge">조회 ${fmt(row.views)}</span>
+              <span class="badge">구독 ${fmt(row.subscribers)}</span>
+              <span class="badge">조회/구독 ${row.ratio.toFixed(1)}</span>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function downloadCsv() {
+      const csv = buildCsv();
+      el("csvText").value = csv;
+      el("exportPanel").classList.add("show");
+      const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "youtube_benchmark_candidates.csv";
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      window.setTimeout(() => {
+        URL.revokeObjectURL(url);
+        a.remove();
+      }, 1000);
+      el("savePath").textContent = "브라우저 다운로드 폴더에 저장을 시도했습니다.";
+      setStatus("CSV 저장을 시도했습니다. 다운로드가 안 보이면 아래 CSV 내용을 복사해서 쓰세요.");
+    }
+
+    function buildCsv() {
+      const header = [
+        "score", "type", "duration", "url", "title", "channel", "views",
+        "subscribers", "view_sub_ratio", "published", "country"
+      ];
+      const lines = [header.join(",")].concat(state.accepted.map(row => [
+        row.score,
+        row.type,
+        row.durationLabel,
+        row.url,
+        row.title,
+        row.channelTitle,
+        row.views,
+        row.subscribers,
+        row.ratio.toFixed(2),
+        row.published,
+        row.channelCountry
+      ].map(csvCell).join(",")));
+      return lines.join("\n");
+    }
+
+    function csvCell(value) {
+      const text = String(value ?? "");
+      return `"${text.replaceAll('"', '""')}"`;
+    }
+
+    function parseDuration(value) {
+      const match = String(value).match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+      if (!match) return 0;
+      return Number(match[1] || 0) * 3600 + Number(match[2] || 0) * 60 + Number(match[3] || 0);
+    }
+
+    function isShortForm(title, durationSeconds) {
+      if (durationSeconds > 0 && durationSeconds <= 60) return true;
+      return /#shorts?\b|#shortvideo\b|#ytshorts\b/i.test(title || "");
+    }
+
+    function formatDuration(seconds) {
+      if (!seconds) return "-";
+      const h = Math.floor(seconds / 3600);
+      const m = Math.floor((seconds % 3600) / 60);
+      const s = seconds % 60;
+      if (h) return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      return `${m}:${String(s).padStart(2, "0")}`;
+    }
+
+    function setStatus(text, isError = false) {
+      el("status").textContent = text;
+      el("status").style.color = isError ? "var(--bad)" : "var(--muted)";
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, ch => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[ch]));
+    }
+
+    function escapeAttr(value) {
+      return escapeHtml(value);
+    }
+  </script>
+</body>
+</html>
